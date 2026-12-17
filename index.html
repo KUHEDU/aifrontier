@@ -268,6 +268,11 @@ select.in option{color:var(--ink)}
 #ev-form.lv-on .lv-off{display:none}
 .late{color:var(--warn);font-weight:700}
 .btn.out{color:var(--blue);border-color:#A9C4F0}
+.rp-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line2);cursor:pointer;min-width:0}
+.rp-list .rp-row:first-child{border-top:0}
+.rp-row input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--blue)}
+.rp-row .grow{min-width:0;flex:1}
+.rp-row .row-title,.rp-row .row-meta{display:block}
 .pdf-prog{margin:0 0 12px;font-size:16px;font-weight:650}
 .meter.pdf-meter{background:#E4EAF0}
 .meter.pdf-meter i{background:var(--blue);transition:width .2s}
@@ -487,7 +492,7 @@ body.noscroll #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 <input type="file" id="pick-tfile" accept=".pdf,.hwp,.hwpx,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
 <script>
 'use strict';
-const APP_VERSION = '2026-11-16.4';
+const APP_VERSION = '2026-12-17.1';
 // 게시 주소에서는 서버 주소를 내장해 팀 링크를 짧게(#A1-123456) 만든다. 시험·사본은 예전처럼 링크·설정 화면으로 연결
 const HOME_API = location.hostname === 'kuhedu.github.io' ? 'https://script.google.com/macros/s/AKfycbwWfTAs4xVWG6po4S8piz-FzMyIM1SuxCiZV-2311GYGwzWK5EgiJu-WqLxnUIbJtMC4w/exec' : '';
 const SHORT_LINK = /^([A-Za-z0-9]{1,8})-([0-9A-Za-z]{4,12})$/;
@@ -1740,7 +1745,7 @@ function teamDetailHtml(id) {
     <div class="block"><h3>자율스터디 참석 시간 (공가 확인용, 회당 인정 ${set.studyHours}시간)</h3>
       ${att.length ? `<table class="att-table"><thead><tr><th>이름</th><th class="r">참석</th><th class="r">기록 시간</th><th class="r">인정 시간</th></tr></thead><tbody>${att.map((x) => `<tr><td>${esc(x.name)}</td><td class="r">${x.count}회</td><td class="r">${hoursText(x.hours)}</td><td class="r">${hoursText(Math.min(x.count, set.studyGoal) * set.studyHours)}</td></tr>`).join('')}</tbody></table><p class="hint">인정 시간 = 참석 횟수(목표 ${set.studyGoal}회까지) × ${set.studyHours}시간. 실제 공가 처리 기준에 맞춰 확인해 주세요.</p>` : '<p class="hint">자율스터디 기록이 아직 없습니다.</p>'}</div>
     <div class="block"><h3>활동 기록(붙은 영수증 포함)</h3>${s.acts.length ? `<div class="list" style="margin:0">${s.acts.slice().sort(byDateDesc).map((a) => actRow(a)).join('')}</div>` : '<p class="hint">없음</p>'}</div>
-  </div><div class="sh-foot"><div class="btn-row"><button class="btn" data-act="rcpPdf" data-team="${esc(id)}" data-status="all">영수증 PDF</button><button class="btn" data-act="printTeam" data-id="${esc(id)}">영수증 인쇄</button><button class="btn" data-act="copyLink" data-id="${esc(id)}">팀 링크 복사</button></div></div>`;
+  </div><div class="sh-foot"><div class="btn-row"><button class="btn" data-act="actPdf" data-team="${esc(id)}">활동 보고서</button><button class="btn" data-act="rcpPdf" data-team="${esc(id)}" data-status="all">영수증 PDF</button><button class="btn" data-act="printTeam" data-id="${esc(id)}">영수증 인쇄</button><button class="btn" data-act="copyLink" data-id="${esc(id)}">팀 링크 복사</button></div></div>`;
 }
 function teamDetail(id) {
   const html = teamDetailHtml(id);
@@ -1757,7 +1762,7 @@ function adminActs() {
   const stName = { all: '영수증', wait: '확인 대기 영수증', '보완요청': '보완 요청 영수증', '확인': '확인 완료 영수증' };
   return `<div class="filters">${[['all', '전체 팀']].concat(d.teams.map((t) => [t.id, t.name])).map(([k, l]) => `<button class="chip" data-act="af" data-k="team" data-v="${esc(k)}" aria-pressed="${f.team === k}">${esc(l)}</button>`).join('')}</div>
   <div class="filters">${[['all', '전체'], ['wait', '확인 대기'], ['보완요청', '보완 요청'], ['확인', '확인 완료']].map(([k, l]) => `<button class="chip" data-act="af" data-k="status" data-v="${k}" aria-pressed="${f.status === k}">${l}${k === 'all' ? '' : ' ' + cnt(k)}</button>`).join('')}</div>
-  <div class="tools"><button class="btn primary" data-act="rcpPdf" data-team="${esc(f.team)}" data-status="${esc(f.status)}">${f.team === 'all' ? '전체' : esc(teamName(f.team))}${f.status === 'all' ? '' : ' ' + { wait: '확인 대기', '보완요청': '보완 요청', '확인': '확인 완료' }[f.status]} 영수증 PDF 받기</button><button class="btn" data-act="printTeam" data-id="${esc(f.team)}">${f.team === 'all' ? '전체' : esc(teamName(f.team))} 영수증 인쇄</button><span class="sm" style="align-self:center;color:var(--slate);font-size:14px">기록 ${list.length}건, ${stName[f.status] || '영수증'} 합계 <b class="num">${won(total)}</b></span></div>
+  <div class="tools"><button class="btn primary" data-act="actPdf" data-team="${esc(f.team)}">활동 보고서 PDF</button><button class="btn" data-act="rcpPdf" data-team="${esc(f.team)}" data-status="${esc(f.status)}">${f.team === 'all' ? '전체' : esc(teamName(f.team))}${f.status === 'all' ? '' : ' ' + { wait: '확인 대기', '보완요청': '보완 요청', '확인': '확인 완료' }[f.status]} 영수증 PDF 받기</button><button class="btn" data-act="printTeam" data-id="${esc(f.team)}">${f.team === 'all' ? '전체' : esc(teamName(f.team))} 영수증 인쇄</button><span class="sm" style="align-self:center;color:var(--slate);font-size:14px">기록 ${list.length}건, ${stName[f.status] || '영수증'} 합계 <b class="num">${won(total)}</b></span></div>
   ${list.length ? `<div class="list" style="margin:0">${list.map((a) => actRow(a, true)).join('')}</div>` : `<div class="list" style="margin:0"><div class="empty">${f.status === 'wait' ? '확인할 영수증이 없습니다.' : f.status === 'all' ? '활동 기록이 없습니다.' : '해당하는 기록이 없습니다.'}</div></div>`}
   <div class="adm-tf">${teamFilesHtml(tFiles(f.team), true)}</div>`;
 }
@@ -2202,6 +2207,213 @@ function rcpPdfFor(team, status) {
   rcpPdf(list, { summary: true, file: fileSafe(`${d.settings.courseName || 'AI프론티어'}_${scope}_영수증_${todayStr()}`) + '.pdf' });
 }
 
+/* ───── 활동 보고서 PDF — 교육팀이 활동 기록을 골라 팀별 보고서로 내려받는다(팀마다 요약 쪽 + 기록마다 한 쪽부터) ───── */
+const actAsc = (a, b) => (a.date + (a.start || '') + a.created).localeCompare(b.date + (b.start || '') + b.created);
+function rpHtml() {
+  const d = D(), s = st.rp;
+  const acts = d.acts.filter((a) => s.team === 'all' || a.team === s.team).sort(byDateDesc);
+  const allOn = acts.length && acts.every((a) => s.sel.has(a.id));
+  const rows = acts.map((a) => {
+    const nPh = filesOf('A:' + a.id).filter((x) => !isDocF(x)).length, rc = rcpsOf(a.id).length;
+    const meta = [fmtD(a.date, true), a.start && a.end ? a.start + '–' + a.end : '', a.attendees && a.attendees.length ? '참석 ' + a.attendees.length + '명' : '', nPh ? '사진 ' + nPh : '', rc ? '영수증 ' + rc + '건' : ''].filter(Boolean).join(', ');
+    return `<label class="rp-row"><input type="checkbox" data-rpid="${esc(a.id)}" ${s.sel.has(a.id) ? 'checked' : ''}><span class="grow"><span class="row-title">${s.team === 'all' ? `<span class="tag team">${esc(teamName(a.team))}</span>` : ''}<span class="tag ${a.type === '자율스터디' ? 'study' : ''}">${esc(a.type)}</span>${esc(a.topic || '(주제 없음)')}</span><span class="row-meta">${meta}</span></span></label>`;
+  }).join('');
+  return `${sheetHead('활동 보고서 PDF')}<div class="sh-body">
+    <p class="hint" style="margin:0 0 12px">PDF에 넣을 활동 기록을 고르세요. 팀마다 요약 한 쪽 뒤에 기록을 날짜순으로 한 쪽씩 정리합니다.</p>
+    <div class="filters" style="margin:0 0 10px">${[['all', '전체 팀']].concat(d.teams.map((t) => [t.id, t.name])).map(([k, l]) => `<button class="chip" data-act="rpTeam" data-v="${esc(k)}" aria-pressed="${s.team === k}">${esc(l)}</button>`).join('')}</div>
+    <div class="tools" style="margin:0 0 8px"><button class="btn" data-act="rpAll" data-on="${allOn ? '0' : '1'}" ${acts.length ? '' : 'disabled'}>${allOn ? '이 목록 선택 해제' : '이 목록 모두 선택'}</button></div>
+    <div class="list rp-list" style="margin:0 0 14px">${rows || '<div class="empty">활동 기록이 없습니다.</div>'}</div>
+    <label class="switch" style="margin:0 0 10px"><input type="checkbox" id="rp-photo" ${s.photo ? 'checked' : ''}>활동 사진 넣기</label>
+    <label class="switch" style="margin:0"><input type="checkbox" id="rp-rcp" ${s.rcp ? 'checked' : ''}>영수증 사진도 넣기(기록 뒤에 영수증마다 한 쪽)</label>
+  </div><div class="sh-foot"><button class="btn primary block" id="rp-go" data-act="rpGo" ${s.sel.size ? '' : 'disabled'}>${s.sel.size ? `고른 기록 ${s.sel.size}건 PDF 받기` : '기록을 골라 주세요'}</button></div>`;
+}
+function rpOpen(team) {
+  const keep = st.rp && st.rp.sel ? st.rp.sel : new Set();
+  st.rp = { team: team && team !== 'all' && D().teams.some((t) => t.id === team) ? team : 'all', sel: new Set([...keep].filter((id) => D().acts.some((a) => a.id === id))), photo: st.rp ? st.rp.photo : true, rcp: st.rp ? st.rp.rcp : false };
+  openSheet(rpHtml(), { label: '활동 보고서 PDF', rerender: () => rpHtml() });
+}
+function rpRedraw() { const w = topSheet(); if (w && w.querySelector('#rp-go')) { const b = w.querySelector('.sh-body'), top = b ? b.scrollTop : 0; w.querySelector('.sheet').innerHTML = rpHtml(); const b2 = w.querySelector('.sh-body'); if (b2) b2.scrollTop = top; } }
+// 체크 하나 바꿀 때는 아래 버튼과 '모두 선택' 글자만 고친다(목록을 다시 그리지 않음)
+function rpSync() {
+  const w = topSheet(), s = st.rp; if (!w || !s) return;
+  const go = w.querySelector('#rp-go'), all = w.querySelector('[data-act="rpAll"]');
+  if (go) { go.disabled = !s.sel.size; go.textContent = s.sel.size ? `고른 기록 ${s.sel.size}건 PDF 받기` : '기록을 골라 주세요'; }
+  if (all) { const acts = D().acts.filter((a) => s.team === 'all' || a.team === s.team), on = acts.length && acts.every((a) => s.sel.has(a.id)); all.dataset.on = on ? '0' : '1'; all.textContent = on ? '이 목록 선택 해제' : '이 목록 모두 선택'; }
+}
+// 보고서 쪽 머리(모든 쪽 같은 줄): 과정·팀 활동 보고서, 몇 번째 기록
+function drawActHead(g, a, ctx, cont) {
+  let y = PM + 14;
+  pfont(g, 24, 600); g.fillStyle = '#5B6B7C'; g.textAlign = 'left';
+  g.fillText(`${ctx.course} · ${teamName(a.team)} 활동 보고서`, PM, y);
+  g.textAlign = 'right'; g.fillText(`기록 ${ctx.no} / ${ctx.total}${cont ? ' (이어서)' : ''}`, PDF_W - PM, y); g.textAlign = 'left';
+  y += 24; pline(g, PM, y, PDF_W - PM, '#111', 3);
+  return y + 30;
+}
+// 활동 기록 한 건 → 쪽 여러 장(글이 길면 이어서). 사진은 남은 자리에, 자리가 모자라면 다음 쪽에 4장씩
+function drawActPages(a, photos, ctx) {
+  const pages = [], BOT = PDF_H - 130, W = PDF_W - 2 * PM;
+  let pg, y;
+  const np = () => { pg = pdfPage(); pages.push(pg); y = drawActHead(pg.g, a, ctx, pages.length > 1); };
+  const need = (h) => { if (y + h > BOT) np(); };
+  np();
+  let g = pg.g;
+  // 유형 표시 + 주제
+  pfont(g, 24, 700); const tag = a.type || '기타', tw = g.measureText(tag).width + 28;
+  g.fillStyle = a.type === '자율스터디' ? '#E6EDF6' : '#EEF2F6'; if (g.roundRect) { g.beginPath(); g.roundRect(PM, y, tw, 42, 21); g.fill(); } else g.fillRect(PM, y, tw, 42);
+  g.fillStyle = a.type === '자율스터디' ? '#34557D' : '#5B6B7C'; g.textAlign = 'center'; g.fillText(tag, PM + tw / 2, y + 30); g.textAlign = 'left';
+  y += 42;
+  pfont(g, 44, 760); g.fillStyle = '#111';
+  wrapLines(g, a.topic || '(주제 없음)', W, 3).forEach((l) => { y += 60; g.fillText(l, PM, y); });
+  y += 30;
+  // 기본 정보 표
+  const ev = evOfAct(a), rcs = rcpsOf(a.id);
+  const kv = [
+    ['일시', fmtD(a.date, true) + (a.start && a.end ? ` ${a.start}–${a.end}` : '') + (a.hours ? ` (${hoursText(a.hours)})` : '')],
+    ['장소', a.place || '-'],
+    ['참석자', a.attendees && a.attendees.length ? a.attendees.join(', ') + ` (${a.attendees.length}명)` : '-'],
+    ['작성자', (a.writer || '-') + (a.created ? ', ' + String(a.created).slice(0, 16) + ' 작성' : '')]
+  ];
+  if (ev) kv.push(['일정', `${fmtD(ev.date)} ${ev.title || ev.type}${lvState(ev) ? ' (' + LV_LABEL[lvState(ev)] + ')' : ''}`]);
+  if (rcs.length) kv.push(['영수증', `${rcs.length}건, ${won(sum(rcs.map((r) => r.amount)))}`]);
+  pline(g, PM, y, PDF_W - PM, '#C9D1DA', 2);
+  kv.forEach(([k, v]) => {
+    pfont(g, 26, 400); const ls = wrapLines(g, v, W - 170, 4), h = 22 + ls.length * 38;
+    pfont(g, 26, 700); g.fillStyle = '#5B6B7C'; g.fillText(k, PM + 8, y + 44);
+    pfont(g, 26, 400); g.fillStyle = '#111'; ls.forEach((l, i) => g.fillText(l, PM + 170, y + 44 + i * 38));
+    y += h + 8; pline(g, PM, y, PDF_W - PM, '#E1E6EB', 1);
+  });
+  y += 20;
+  // 글 단락: 머리 + 줄마다 쪽 넘김 확인
+  const section = (title, lines, size) => {
+    need(130); g = pg.g;
+    pfont(g, 30, 760); g.fillStyle = '#111'; y += 46; g.fillText(title, PM, y); y += 14;
+    pfont(g, size || 27, 400);
+    const ls = wrapLines(g, lines, W);
+    ls.forEach((l) => { need(42); g = pg.g; pfont(g, size || 27, 400); g.fillStyle = '#222'; y += 42; g.fillText(l, PM, y); });
+    y += 20;
+  };
+  if (a.content) section('논의한 내용', a.content);
+  if (a.next) section('다음에 할 일', a.next);
+  if (rcs.length) section('붙은 영수증', rcs.map((r, i) => `${i + 1}. ${fmtD(r.date)} ${r.store} ${won(r.amount)}${r.category ? ' · ' + r.category : ''} (${STATUS_LABEL[r.status] || r.status})`).join('\n'), 25);
+  const docs = filesOf('A:' + a.id).filter(isDocF);
+  if (docs.length) section('첨부 파일', docs.map((f) => '· ' + f.name).join('\n'), 25);
+  // 사진: 남은 자리가 420 이상이면 이 쪽에, 아니면 새 쪽. 4장씩
+  if (photos.length) {
+    for (let k = 0; k < photos.length; k += 4) {
+      if (k === 0) { need(420); } else np();
+      g = pg.g;
+      if (k === 0) { pfont(g, 30, 760); g.fillStyle = '#111'; y += 46; g.fillText('사진', PM, y); y += 20; }
+      const ph = photos.slice(k, k + 4), gh = Math.min(BOT - y, ph.length <= 2 ? 760 : 1240); // 사진 1~2장은 칸을 너무 키우지 않음
+      drawGrid(g, ph, PM, y, W, gh);
+      y += gh + 20;
+    }
+  }
+  return pages;
+}
+// 팀 요약 쪽: 팀 정보·기간·합계와 고른 기록 목록 표
+function drawActSummary(team, acts, ctx) {
+  const out = [], W = PDF_W - 2 * PM;
+  const cols = [['#', 50, 'center'], ['날짜', 170], ['유형', 130], ['주제', 410], ['시간', 130, 'right'], ['참석', 80, 'right'], ['영수증', 90, 'right']];
+  const rows = acts.map((a, i) => [String(i + 1), fmtD(a.date), a.type, a.topic || '(주제 없음)', a.hours ? hoursText(a.hours) : '-', a.attendees && a.attendees.length ? a.attendees.length + '명' : '-', rcpsOf(a.id).length ? rcpsOf(a.id).length + '건' : '-']);
+  const hrs = sum(acts.map((a) => a.hours)), study = acts.filter((a) => a.type === '자율스터디').length;
+  const rcAmt = sum(acts.flatMap((a) => rcpsOf(a.id).map((r) => r.amount)));
+  rows.push(['', '', '', '합계', hoursText(hrs), '', '']);
+  const tx = (x, w, al) => (al === 'center' ? x + w / 2 : al === 'right' ? x + w - 10 : x + 10);
+  let i = 0;
+  while (i < rows.length) {
+    const { c, g } = pdfPage();
+    let y = PM + 40, x;
+    if (!out.length) {
+      pfont(g, 44, 760); g.fillStyle = '#111'; wrapLines(g, `${ctx.course} ${team.name} 활동 보고서`, W, 2).forEach((l, k) => { if (k) y += 56; g.fillText(l, PM, y); });
+      pfont(g, 26, 400); g.fillStyle = '#444';
+      const info = [team.project || '', team.members && team.members.length ? `팀원 ${team.members.length}명: ${team.members.join(', ')}` : '',
+        `기간 ${fmtD(acts[0].date, true)} ~ ${fmtD(acts[acts.length - 1].date, true)} · 기록 ${acts.length}건 · 총 ${hoursText(hrs)} · 자율스터디 ${study}회${rcAmt ? ' · 영수증 ' + won(rcAmt) : ''}`,
+        `출력 ${ctx.at}`].filter(Boolean);
+      y += 14;
+      info.forEach((s) => wrapLines(g, s, W, 3).forEach((l) => { y += 40; g.fillText(l, PM, y); }));
+      y += 34;
+    } else { pfont(g, 26, 600); g.fillStyle = '#5B6B7C'; g.fillText(`${team.name} 활동 보고서 기록 목록(이어서)`, PM, y); y += 30; }
+    g.fillStyle = '#F1F3F6'; g.fillRect(PM, y, W, 54); pfont(g, 22, 700); g.fillStyle = '#333';
+    x = PM; cols.forEach(([l, w, al]) => { g.textAlign = al || 'left'; g.fillText(l, tx(x, w, al), y + 35); x += w; }); g.textAlign = 'left';
+    y += 54; pline(g, PM, y, PDF_W - PM, '#9AA4AF', 2);
+    while (i < rows.length) {
+      const row = rows[i], last = i === rows.length - 1;
+      pfont(g, 22, last ? 700 : 400);
+      const cells = cols.map(([, w], ci) => wrapLines(g, row[ci], w - 20, 2));
+      const h = 18 + Math.max(...cells.map((l) => l.length)) * 30;
+      if (y + h > PDF_H - 130) break;
+      g.fillStyle = '#111'; x = PM;
+      cols.forEach(([, w, al], ci) => { g.textAlign = al || 'left'; cells[ci].forEach((l, k) => g.fillText(l, tx(x, w, al), y + 33 + k * 30)); x += w; });
+      g.textAlign = 'left';
+      y += h; pline(g, PM, y, PDF_W - PM, last ? '#9AA4AF' : '#E1E6EB', last ? 2 : 1);
+      i++;
+    }
+    out.push({ c, g });
+  }
+  return out;
+}
+async function actPdf(list, o) {
+  if (!list.length) { toast('PDF로 만들 활동 기록이 없습니다.'); return; }
+  const job = { cancel: false, pdfPages: 0, failed: 0 };
+  const w = openSheet(`${sheetHead('활동 보고서 PDF')}<div class="sh-body"><p class="pdf-prog" id="pdf-prog">준비하는 중…</p><div class="meter pdf-meter"><i id="pdf-bar" style="width:0%"></i></div>
+    <p class="hint">활동 기록 ${list.length}건을 A4로 정리합니다. 사진이 많으면 몇 분 걸릴 수 있습니다.</p></div>
+    <div class="sh-foot"><button class="btn block" data-act="closeSheet">취소</button></div>`, { label: '활동 보고서 PDF', onClose: () => { job.cancel = true; } });
+  const prog = (msg, pct) => { const p = $('#pdf-prog', w), b = $('#pdf-bar', w); if (p) p.textContent = msg; if (b && pct !== undefined) b.style.width = Math.round(pct) + '%'; };
+  try {
+    const now = new Date(), d = D();
+    const ctx = { course: d.settings.courseName || 'AI프론티어', at: fmtD(todayStr(), true) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()), page: 0, total: list.length, no: 0 };
+    const order = new Map(d.teams.map((t, i) => [t.id, i]));
+    const sorted = list.slice().sort((a, b) => ((order.get(a.team) ?? 99) - (order.get(b.team) ?? 99)) || actAsc(a, b));
+    const text = sorted.map((a) => [a.topic, a.place, a.writer, a.content, a.next, (a.attendees || []).join(' '), teamName(a.team), (teamOf(a.team) || {}).project, ((teamOf(a.team) || {}).members || []).join(' '), filesOf('A:' + a.id).map((f) => f.name).join(' '), rcpsOf(a.id).map((r) => [r.store, r.category, r.item, r.payer, r.method, r.memo, r.reviewNote].join(' ')).join(' '), (evOfAct(a) || {}).title].join(' ')).join(' ');
+    try { await Promise.all([400, 600, 700, 760].map((wt) => document.fonts.load(`${wt} 30px "Pretendard Variable"`, text + ' 활동 보고서 기록 이어서 일시 장소 참석자 작성자 일정 영수증 논의한 내용 다음에 할 일 붙은 첨부 파일 사진 팀원 기간 총 시간 자율스터디 회 출력 합계 날짜 유형 주제 참석 공가 승인 대기 보완 요청 확인 완료 쪽 문서 팀 앱에서 만든 활동지원비 사용 결제 메모 교육팀 0123456789원,.()·…~–-:#'))); } catch (e) { /* 글꼴 없으면 기본 글꼴 */ }
+    const phOf = (a) => (o.photo ? filesOf('A:' + a.id).filter((x) => !isDocF(x)) : []);
+    const files = sorted.flatMap((a) => phOf(a).concat(o.rcp ? rcpsOf(a.id).flatMap((r) => filesOf('R:' + r.id)) : []));
+    let got = 0;
+    prog(files.length ? `사진 불러오는 중 0/${files.length}` : 'PDF 만드는 중…', 0);
+    await pool(files, 3, async (f) => { if (job.cancel) return; try { await getFull(f.id); } catch (e) { /* 그릴 때 안내 */ } got++; prog(`사진 불러오는 중 ${got}/${files.length}`, got / files.length * 60); });
+    const pages = [], push = async (pg) => { ctx.page++; drawFoot(pg.g, ctx); pages.push(await pdfJpeg(pg.c)); };
+    const groups = [];
+    sorted.forEach((a) => { let g = groups[groups.length - 1]; if (!g || g.team !== a.team) groups.push(g = { team: a.team, acts: [] }); g.acts.push(a); });
+    for (const grp of groups) {
+      if (job.cancel) return;
+      for (const sp of drawActSummary(teamOf(grp.team) || { id: grp.team, name: teamName(grp.team) }, grp.acts, ctx)) await push(sp);
+      for (const a of grp.acts) {
+        if (job.cancel) return;
+        ctx.no++;
+        const photos = [];
+        for (const f of phOf(a)) {
+          try { const url = await getFull(f.id); const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('decode')); im.src = url; }); photos.push({ src: img, w: img.naturalWidth, h: img.naturalHeight }); }
+          catch (e) { job.failed++; photos.push({ err: '이 사진을 열지 못했습니다. 원본은 구글 드라이브 사진 폴더에 있습니다.', name: f.name }); }
+        }
+        for (const pg of drawActPages(a, photos, ctx)) await push(pg);
+        if (o.rcp) {
+          const rcs = rcpsOf(a.id);
+          for (let ri = 0; ri < rcs.length; ri++) {
+            if (job.cancel) return;
+            const src = await rcpSources(rcs[ri], job), parts = [];
+            for (let k = 0; k < Math.max(src.length, 1); k += 4) parts.push(src.slice(k, k + 4));
+            for (let k = 0; k < parts.length; k++) {
+              const pg = pdfPage();
+              const y = drawRcpHead(pg.g, rcs[ri], Object.assign({}, ctx, { no: `기록 ${ctx.no}의 영수증 ${ri + 1}`, total: rcs.length, cont: k > 0 }));
+              drawGrid(pg.g, parts[k], PM, y, PDF_W - 2 * PM, PDF_H - 130 - y);
+              await push(pg);
+            }
+          }
+        }
+        prog(`PDF 만드는 중 ${ctx.no}/${list.length}`, 60 + ctx.no / list.length * 40);
+      }
+    }
+    if (job.cancel) return;
+    const blob = buildPdf(pages);
+    downloadBlob(blob, o.file);
+    window.__lastPdf = { pages: pages.length, pdfPages: job.pdfPages, failed: job.failed, name: o.file, size: blob.size }; // 시험용
+    if (w.isConnected) await closeSheet();
+    toast(`활동 보고서 PDF를 내려받았습니다(${pages.length}쪽)${job.failed ? `. 열지 못한 사진 ${job.failed}개는 안내 문구로 넣었습니다` : ''}`, 4500);
+  } catch (e) {
+    prog('PDF를 만들지 못했습니다: ' + e.message);
+  }
+}
+
 /* ───────── 버튼 동작 ───────── */
 const ACT = {
   closeSheet: () => closeSheet(),
@@ -2498,6 +2710,17 @@ const ACT = {
   printLeave: async (el) => { await closeAll(); printLeave(el.dataset.id); },
   exportXlsx: async () => { await closeAll(); exportXlsx(); },
   printTeam: async (el) => { await closeAll(); printTeam(el.dataset.id); },
+  actPdf: async (el) => { await closeAll(); rpOpen(el.dataset.team); },
+  rpTeam: (el) => { st.rp.team = el.dataset.v; rpRedraw(); },
+  rpAll: (el) => { const on = el.dataset.on === '1'; D().acts.filter((a) => st.rp.team === 'all' || a.team === st.rp.team).forEach((a) => (on ? st.rp.sel.add(a.id) : st.rp.sel.delete(a.id))); rpRedraw(); },
+  rpGo: async () => {
+    const s = st.rp, d = D(), list = d.acts.filter((a) => s.sel.has(a.id));
+    if (!list.length) return;
+    const teams = [...new Set(list.map((a) => a.team))];
+    const scope = teams.length === 1 ? teamName(teams[0]) : teams.length === d.teams.length ? '전체' : teams.map(teamName).join('·');
+    await closeSheet();
+    actPdf(list, { photo: s.photo, rcp: s.rcp, file: fileSafe(`${d.settings.courseName || 'AI프론티어'}_${scope}_활동보고서_${todayStr()}`) + '.pdf' });
+  },
   rcpPdf: (el) => rcpPdfFor(el.dataset.team, el.dataset.status || 'all'),
   rcpPdf1: (el) => {
     const r = D().rcps.find((x) => x.id === el.dataset.id);
@@ -2542,6 +2765,8 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const el = e.target, f = st.form;
+  if (el.dataset && el.dataset.rpid && st.rp) { if (el.checked) st.rp.sel.add(el.dataset.rpid); else st.rp.sel.delete(el.dataset.rpid); rpSync(); return; }
+  if ((el.id === 'rp-photo' || el.id === 'rp-rcp') && st.rp) { st.rp[el.id === 'rp-photo' ? 'photo' : 'rcp'] = el.checked; return; }
   if (el.id === 'e-leave' && f && f.kind === 'ev') { f.leave = el.checked; fq('#ev-form').classList.toggle('lv-on', f.leave); formErr(''); return; }
   if (f && el.dataset && el.dataset.f && el.tagName === 'SELECT') { f[el.dataset.f] = el.value; if (el.dataset.f === 'start' || el.dataset.f === 'end') updHours(); saveDraftSoon(); }
 });
